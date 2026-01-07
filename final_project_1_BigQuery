@@ -1,0 +1,37 @@
+with event_start_session as (
+  Select 
+  --event_name,
+  user_pseudo_id,
+  (SELECT value.int_value from e.event_params where key = "ga_session_id") as session_id,
+  user_pseudo_id ||
+  cast((SELECT value.int_value from e.event_params where key = "ga_session_id") as string) as user_session_id,
+  regexp_extract((select value.string_value from e.event_params where key = 'page_location'), r'(?:https:\/\/)?[^\/]+\/(.*)') as landing_page_location,
+  traffic_source.source as source,
+  traffic_source.medium as medium,
+  traffic_source.name as campain,
+  geo.country as country,
+  device.category as device_category,
+  device.language as device_language,
+  device.operating_system 
+  FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*` e
+  WHERE
+  event_name = "session_start"),
+all_event as (
+Select 
+  timestamp_micros(event_timestamp) as event_timestamp,
+  event_name,
+  user_pseudo_id,
+  (SELECT value.int_value from e.event_params where key = "ga_session_id") as session_id,
+  user_pseudo_id ||
+  cast((SELECT value.int_value from e.event_params where key = "ga_session_id") as string) as user_session_id
+  FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*` e
+  WHERE
+  event_name in ("session_start", "view_item", "add_to_cart", "begin_checkout", "add_shipping_info", "add_payment_info", "purchase"))
+select
+  event_start_session.*,
+  all_event.event_timestamp,
+  date(event_timestamp) as event_date,
+  all_event.event_name
+from event_start_session
+  left join all_event
+   on event_start_session.user_session_id = all_event.user_session_id
