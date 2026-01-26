@@ -1,6 +1,5 @@
 with event_start_session as (
   Select 
-  --event_name,
   user_pseudo_id,
   (SELECT value.int_value from e.event_params where key = "ga_session_id") as session_id,
   user_pseudo_id ||
